@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Jar of Hugs 🫙</title>
+<style>
+  :root {
+    --bg1: #ffe1ea;
+    --bg2: #ffd1dc;
+    --jar-glass: rgba(255,255,255,0.35);
+    --jar-border: rgba(255,255,255,0.6);
+    --text-dark: #5b3a4a;
+    --accent: #ff6f91;
+    --paper: #fff8ec;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(160deg, var(--bg1), var(--bg2));
+    color: var(--text-dark);
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: env(safe-area-inset-top, 20px) 20px env(safe-area-inset-bottom, 20px);
+    text-align: center;
+    position: relative;
+  }
+
+  .floating-heart {
+    position: fixed;
+    top: -10%;
+    font-size: 20px;
+    opacity: 0.5;
+    animation: floatUp linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  @keyframes floatUp {
+    from { transform: translateY(0) rotate(0deg); }
+    to { transform: translateY(-120vh) rotate(25deg); }
+  }
+
+  h1 {
+    font-size: 1.6rem;
+    margin-bottom: 4px;
+    z-index: 1;
+  }
+
+  .subtitle {
+    font-size: 0.95rem;
+    opacity: 0.8;
+    margin-bottom: 30px;
+    z-index: 1;
+  }
+
+  .jar-wrap {
+    position: relative;
+    width: 220px;
+    height: 260px;
+    cursor: pointer;
+    z-index: 1;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .jar-wrap.shake {
+    animation: shake 0.4s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: rotate(0deg); }
+    20% { transform: rotate(-4deg); }
+    40% { transform: rotate(4deg); }
+    60% { transform: rotate(-3deg); }
+    80% { transform: rotate(3deg); }
+  }
+
+  .jar-lid {
+    width: 90px;
+    height: 24px;
+    background: linear-gradient(180deg, #e8a0b4, #d87f98);
+    border-radius: 10px 10px 4px 4px;
+    margin: 0 auto;
+    box-shadow: 0 3px 4px rgba(0,0,0,0.15);
+  }
+
+  .jar-body {
+    width: 100%;
+    height: 230px;
+    margin-top: -2px;
+    background: var(--jar-glass);
+    border: 3px solid var(--jar-border);
+    border-radius: 18px 18px 36px 36px;
+    backdrop-filter: blur(2px);
+    position: relative;
+    box-shadow:
+      inset 0 10px 25px rgba(255,255,255,0.5),
+      0 10px 20px rgba(216,80,120,0.2);
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 14px;
+  }
+
+  .jar-notes {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    gap: 5px;
+    justify-content: center;
+    padding: 10px;
+    height: 85%;
+  }
+
+  .note-chip {
+    width: 16px;
+    height: 12px;
+    background: var(--accent);
+    opacity: 0.85;
+    border-radius: 3px;
+    transform: rotate(var(--r, 0deg));
+  }
+
+  .jar-shine {
+    position: absolute;
+    top: 14px;
+    left: 18px;
+    width: 14px;
+    height: 70%;
+    background: rgba(255,255,255,0.5);
+    border-radius: 10px;
+    filter: blur(2px);
+  }
+
+  .hint {
+    margin-top: 18px;
+    font-size: 0.85rem;
+    opacity: 0.75;
+    z-index: 1;
+  }
+
+  .counter {
+    margin-top: 4px;
+    font-size: 0.75rem;
+    opacity: 0.55;
+    z-index: 1;
+  }
+
+  /* Modal / note popup */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(91, 58, 74, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 10;
+  }
+
+  .overlay.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .note-card {
+    background: var(--paper);
+    border-radius: 18px;
+    padding: 32px 26px;
+    max-width: 320px;
+    width: 100%;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    transform: scale(0.85) translateY(20px);
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+    text-align: center;
+  }
+
+  .overlay.show .note-card {
+    transform: scale(1) translateY(0);
+  }
+
+  .note-emoji {
+    font-size: 2.2rem;
+    margin-bottom: 10px;
+  }
+
+  .note-text {
+    font-size: 1.1rem;
+    line-height: 1.5;
+    color: var(--text-dark);
+    margin-bottom: 22px;
+  }
+
+  .close-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 10px 26px;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  .close-btn:active {
+    transform: scale(0.96);
+  }
+
+  .reset-link {
+    margin-top: 26px;
+    font-size: 0.75rem;
+    opacity: 0.45;
+    text-decoration: underline;
+    cursor: pointer;
+    z-index: 1;
+  }
+
+  @media (max-height: 640px) {
+    .jar-wrap { width: 170px; height: 210px; }
+    .jar-body { height: 185px; }
+  }
+</style>
+</head>
+<body>
+
+  <h1>Jar of Hugs 🫙💗</h1>
+  <p class="subtitle">buat kamu yang lagi butuh pelukan lewat layar</p>
+
+  <div class="jar-wrap" id="jar">
+    <div class="jar-lid"></div>
+    <div class="jar-body">
+      <div class="jar-shine"></div>
+      <div class="jar-notes" id="jarNotes"></div>
+    </div>
+  </div>
+
+  <p class="hint">ketuk toplesnya buat ambil satu pesan 🤍</p>
+  <p class="counter" id="counter"></p>
+  <p class="reset-link" id="resetLink">isi ulang toples</p>
+
+  <div class="overlay" id="overlay">
+    <div class="note-card">
+      <div class="note-emoji" id="noteEmoji">💌</div>
+      <div class="note-text" id="noteText"></div>
+      <button class="close-btn" id="closeBtn">makasih ya 🫶</button>
+    </div>
+  </div>
+
+<script>
+/* ============================================================
+   GANTI PESAN DI BAWAH INI SESUKA HATI.
+   emoji opsional, kalau nggak diisi pakai emoji default.
+   ============================================================ */
+const MESSAGES = [
+  { text: "Kamu udah jalan sejauh ini, itu bukan kebetulan. Itu karena kamu emang kuat.", emoji: "🌱" },
+  { text: "Kalau hari ini berat, nggak apa-apa. Besok boleh pelan-pelan lagi.", emoji: "🌧️" },
+  { text: "Aku bangga sama kamu, bukan cuma pas kamu berhasil, tapi pas kamu tetap coba walau capek.", emoji: "🌻" },
+  { text: "Istirahat sebentar bukan berarti kamu nyerah. Itu bagian dari usaha juga.", emoji: "🛋️" },
+  { text: "Kamu nggak harus sempurna buat pantas dibanggakan.", emoji: "✨" },
+  { text: "Satu langkah kecil hari ini tetap langkah maju. Jangan remehin dirimu sendiri.", emoji: "👣" },
+  { text: "Kalau capek, bilang aja. Aku di sini, selalu.", emoji: "🤍" },
+  { text: "Kamu udah ngelewatin hari-hari sulit sebelumnya. Kamu pasti bisa ngelewatin ini juga.", emoji: "🌈" },
+  { text: "Boleh nangis, boleh ngeluh, tapi jangan boleh berhenti percaya sama diri kamu.", emoji: "💧" },
+  { text: "Aku kirim pelukan virtual, semoga nyampe pas kamu paling butuh.", emoji: "🤗" },
+  { text: "Hal kecil yang kamu lakuin hari ini mungkin nggak keliatan besar, tapi aku liat semuanya.", emoji: "🔍" },
+  { text: "Kamu bukan beban buat siapapun, apalagi buat aku.", emoji: "🪶" },
+  { text: "Pelan-pelan aja. Nggak semua harus selesai hari ini.", emoji: "🐢" },
+  { text: "Terima kasih udah tetap mencoba, meski susah.", emoji: "🙏" },
+  { text: "Kamu berhak capek. Kamu juga berhak istirahat tanpa rasa bersalah.", emoji: "🌙" },
+  { text: "Aku percaya sama kamu, bahkan di hari kamu nggak percaya sama diri sendiri.", emoji: "🔥" },
+  { text: "Setiap usaha kamu itu berarti, walau hasilnya belum keliatan sekarang.", emoji: "🌾" },
+  { text: "Kamu lebih kuat dari yang kamu kira.", emoji: "💪" },
+  { text: "Hari ini boleh biasa aja. Besok masih ada kesempatan baru.", emoji: "☀️" },
+  { text: "Aku sayang kamu, dengan segala capek dan perjuanganmu.", emoji: "💗" }
+];
+
+const STORAGE_KEY = "jarOfHugs_remaining_v1";
+
+const jarEl = document.getElementById("jar");
+const jarNotesEl = document.getElementById("jarNotes");
+const overlayEl = document.getElementById("overlay");
+const noteTextEl = document.getElementById("noteText");
+const noteEmojiEl = document.getElementById("noteEmoji");
+const closeBtn = document.getElementById("closeBtn");
+const counterEl = document.getElementById("counter");
+const resetLink = document.getElementById("resetLink");
+
+let remainingIndexes = [];
+let storageOK = true;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        remainingIndexes = parsed;
+        return;
+      }
+    }
+  } catch (e) {
+    storageOK = false;
+  }
+  resetJar(false);
+}
+
+function saveState() {
+  if (!storageOK) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(remainingIndexes));
+  } catch (e) {
+    storageOK = false;
+  }
+}
+
+function resetJar(doSave = true) {
+  remainingIndexes = MESSAGES.map((_, i) => i);
+  shuffle(remainingIndexes);
+  if (doSave) saveState();
+  renderJar();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function renderJar() {
+  jarNotesEl.innerHTML = "";
+  const count = Math.min(remainingIndexes.length, 40);
+  for (let i = 0; i < count; i++) {
+    const chip = document.createElement("div");
+    chip.className = "note-chip";
+    chip.style.setProperty("--r", (Math.random() * 40 - 20) + "deg");
+    jarNotesEl.appendChild(chip);
+  }
+  counterEl.textContent = remainingIndexes.length > 0
+    ? `${remainingIndexes.length} pesan masih nunggu diambil`
+    : "toplesnya udah kosong, isi ulang yuk";
+}
+
+function openJar() {
+  if (remainingIndexes.length === 0) {
+    noteEmojiEl.textContent = "🫙";
+    noteTextEl.textContent = "Toplesnya kosong! Tapi sayangku ke kamu nggak pernah habis. Ketuk 'isi ulang toples' ya.";
+    showOverlay();
+    return;
+  }
+
+  jarEl.classList.remove("shake");
+  void jarEl.offsetWidth;
+  jarEl.classList.add("shake");
+
+  const idx = remainingIndexes.pop();
+  const msg = MESSAGES[idx];
+  saveState();
+  renderJar();
+
+  setTimeout(() => {
+    noteEmojiEl.textContent = msg.emoji || "💌";
+    noteTextEl.textContent = msg.text;
+    showOverlay();
+  }, 180);
+}
+
+function showOverlay() {
+  overlayEl.classList.add("show");
+}
+
+function hideOverlay() {
+  overlayEl.classList.remove("show");
+}
+
+jarEl.addEventListener("click", openJar);
+closeBtn.addEventListener("click", hideOverlay);
+overlayEl.addEventListener("click", (e) => {
+  if (e.target === overlayEl) hideOverlay();
+});
+resetLink.addEventListener("click", () => resetJar(true));
+
+// decorative floating hearts
+const heartsLayer = document.createElement("div");
+document.body.prepend(heartsLayer);
+for (let i = 0; i < 8; i++) {
+  const h = document.createElement("div");
+  h.className = "floating-heart";
+  h.textContent = ["💗", "💕", "🤍", "✨"][Math.floor(Math.random() * 4)];
+  h.style.left = Math.random() * 100 + "%";
+  h.style.animationDuration = (10 + Math.random() * 10) + "s";
+  h.style.animationDelay = (Math.random() * 10) + "s";
+  heartsLayer.appendChild(h);
+}
+
+loadState();
+renderJar();
+</script>
+</body>
+</html>
